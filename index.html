@@ -2,37 +2,1101 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#061a4d">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title> R.E </title>
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/png" href="./LogoBasreng.png">
-  <link rel="apple-touch-icon" href="./LogoBasreng.png">
+  <meta name="theme-color" content="#061a4d">
+  <title>R.E SNACK - Keuangan &amp; Stok</title>
   <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
     html, body {
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #061a4d;
+      background: #061a4d;
+      color: #0f172a;
+      -webkit-text-size-adjust: 100%;
     }
-    iframe {
-      border: none;
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(180deg, #10358f 0%, #071d54 55%, #030d29 100%);
+      pointer-events: none;
+    }
+    body {
+      padding: 14px 12px 48px;
+      touch-action: manipulation;
+    }
+    .container { max-width: 480px; margin: 0 auto; }
+
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .spinner-icon {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      vertical-align: -2px;
+      margin-right: 4px;
+    }
+
+    .header-box {
+      background: #09256b;
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      padding: 16px 14px;
+      border-radius: 22px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .logo-frame {
+      width: 78px;
+      height: 78px;
+      margin: 0 auto 8px;
+      border-radius: 50%;
+      padding: 3px;
+      background: linear-gradient(135deg, #f7df81, #c59b27, #f7df81);
+    }
+    .logo-img {
       width: 100%;
       height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #071d54;
       display: block;
     }
+    .header-box h2 { margin: 0; font-size: 19px; font-weight: 700; color: #f8fafc; letter-spacing: 0.6px; }
+    .header-box p { margin: 4px 0 0; font-size: 12.5px; color: #e2e8f0; }
+
+    .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 12px; }
+    .tab-btn {
+      padding: 9px 2px;
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 10.5px;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.14);
+      color: #f1f5f9;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tab-btn.active { background: #e2be47; color: #06163d; border-color: #f6dc7a; }
+
+    .sub-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .sub-btn {
+      padding: 8px 10px;
+      border: none;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: #475569;
+    }
+    .sub-btn.active { background: #071d54; color: #ffffff; }
+    .sub-panel { display: none; }
+    .sub-panel.active { display: block; }
+
+    .card {
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 16px 14px;
+      display: none;
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      contain: layout style;
+    }
+    .card.active { display: block; }
+    .card-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid #e2e8f0;
+      gap: 8px;
+    }
+    .card-title { font-size: 15.5px; font-weight: 700; color: #071d54; margin: 0; }
+    .card-sub { font-size: 11.5px; color: #64748b; margin-top: 2px; }
+    .refresh-btn {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #071d54;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .refresh-btn:disabled { opacity: 0.7; cursor: wait; }
+
+    .period-wrap { margin-bottom: 12px; }
+    .period-select {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1.5px solid #cbd5e1;
+      font-weight: 500;
+      font-size: 15px;
+      text-align: center;
+      text-align-last: center;
+      background: #f8fafc;
+      color: #071d54;
+    }
+
+    .hero-stack { display: flex; flex-direction: column; gap: 9px; margin-bottom: 10px; }
+    .capsule-hero {
+      border-radius: 999px;
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #ffffff;
+    }
+    .capsule-cash { background: #059669; }
+    .capsule-atm { background: #1d4ed8; }
+    .capsule-hero-label { font-size: 13px; }
+    .capsule-hero-val { font-size: 15px; font-weight: 600; }
+
+    .capsule-list { display: flex; flex-direction: column; gap: 8px; }
+    .capsule-item {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+    .capsule-item span { color: #334155; }
+    .capsule-item strong { color: #071d54; font-size: 13.5px; font-weight: 600; }
+    .text-profit { color: #047857 !important; }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-height: 440px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+    .history-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 11px 12px;
+      font-size: 12.5px;
+    }
+    .history-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 8px; }
+    .history-title { font-weight: 600; font-size: 13.5px; color: #071d54; }
+    .history-date { font-size: 11px; color: #64748b; }
+    .history-sub { color: #334155; margin-bottom: 6px; }
+    .history-meta { display: flex; flex-wrap: wrap; gap: 5px; font-size: 11.5px; }
+    .pill { padding: 3px 9px; border-radius: 999px; background: #e2e8f0; color: #1e293b; }
+    .pill-green { background: #dcfce7; color: #166534; }
+    .pill-amber { background: #fef3c7; color: #92400e; }
+    .pill-blue { background: #dbeafe; color: #1e40af; }
+
+    .profit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .profit-box { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 9px 10px; }
+    .profit-box-label { font-size: 11px; color: #64748b; margin-bottom: 3px; }
+    .profit-box-val { font-size: 13.5px; font-weight: 600; color: #071d54; }
+
+    .batch-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 16px; padding: 12px; }
+    .batch-hint { font-size: 11.5px; color: #475569; margin: 0 0 8px; line-height: 1.4; }
+    .batch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 6px; }
+    .exp-batch-list { display: flex; flex-direction: column; gap: 8px; }
+    .exp-item-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px;
+      contain: layout style;
+    }
+    .exp-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .exp-item-name { font-size: 13px; font-weight: 600; color: #071d54; }
+    .exp-item-subtot { font-size: 11.5px; color: #047857; font-weight: 600; }
+    .exp-row-inputs { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 7px; margin-bottom: 6px; }
+    .batch-item-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px; }
+    .batch-item-label { display: block; font-size: 12px; color: #071d54; margin-bottom: 5px; font-weight: 500; }
+    .batch-item-sisa { font-size: 11px; color: #047857; font-weight: 400; }
+    .batch-input { padding: 8px 10px !important; font-size: 16px !important; border-radius: 10px !important; margin-bottom: 6px; }
+    .batch-input:last-child { margin-bottom: 0; }
+    .exp-total-bar {
+      margin-top: 10px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 9px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: #071d54;
+    }
+
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 13px; margin-bottom: 5px; color: #1e293b; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 16px;
+      background: #fff;
+      color: #0f172a;
+      touch-action: manipulation;
+    }
+    input:focus, select:focus { outline: none; border-color: #2563eb; }
+    .submit-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 999px;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .submit-btn:disabled { opacity: 0.7; cursor: wait; }
+    .btn-exp { background: #1d4ed8; color: #fff; }
+    .btn-sal { background: #059669; color: #fff; }
+    .btn-upd { background: #0f766e; color: #fff; }
+    .btn-wdr { background: #d97706; color: #fff; }
+
+    .msg {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .msg.ok { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .msg.err { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
   </style>
 </head>
 <body>
-  <iframe src="https://script.google.com/macros/s/AKfycbyeASkEGU2x5PB3F1_KSELAy0QiE5mdqdwMxAirz2N7d5xOjjDNzXYBet0nXVkUIX0S9Q/exec"></iframe>
+  <div class="container">
+    <div class="header-box">
+      <div class="logo-frame">
+        <img
+          id="brand-logo"
+          class="logo-img"
+          src="https://lh3.googleusercontent.com/d/1d1pephQ2Oabq5nho0UAf-jxfpOnpTFLe"
+          alt="Logo Basreng RE"
+          loading="lazy"
+          onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2250%22 fill=%22%23071d54%22/><text x=%2250%22 y=%2258%22 font-size=%2234%22 font-weight=%22bold%22 fill=%22%23f5d061%22 text-anchor=%22middle%22>RE</text></svg>'"
+        >
+      </div>
+      <h2>R.E SNACK</h2>
+      <p>Sistem Keuangan &amp; Stok Produksi</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('dash', this)">📊 Saldo</button>
+      <button class="tab-btn" onclick="switchTab('exp', this)">➕ Belanja</button>
+      <button class="tab-btn" onclick="switchTab('sal', this)">🛒 Jualan</button>
+      <button class="tab-btn" onclick="switchTab('wdr', this)">💰 ATM</button>
+      <button class="tab-btn" onclick="switchTab('pft', this)">📦 Profit</button>
+    </div>
+
+    <!-- TAB 1: DASHBOARD -->
+    <div id="card-dash" class="card active">
+      <div class="card-header-row">
+        <h3 class="card-title">Ringkasan Saldo</h3>
+        <button id="btn-ref-dash" class="refresh-btn" onclick="loadDashboard(this)">🔄 Refresh</button>
+      </div>
+      <div class="period-wrap">
+        <select id="dash-period" class="period-select" onchange="renderSelectedPeriod()">
+          <option>Memuat periode...</option>
+        </select>
+      </div>
+      <div class="hero-stack">
+        <div class="capsule-hero capsule-cash">
+          <span class="capsule-hero-label">💵 Saldo Cash</span>
+          <span class="capsule-hero-val" id="val-cash">Rp 0</span>
+        </div>
+        <div class="capsule-hero capsule-atm">
+          <span class="capsule-hero-label">💳 Saldo di ATM</span>
+          <span class="capsule-hero-val" id="val-atm">Rp 0</span>
+        </div>
+      </div>
+      <div class="capsule-list">
+        <div class="capsule-item"><span>Saldo di Toko</span><strong id="val-sal">Rp 0</strong></div>
+        <div class="capsule-item"><span>Total Pendapatan</span><strong class="text-profit" id="val-total-pendapatan">Rp 0</strong></div>
+        <div class="capsule-item"><span>Sudah dibayarkan</span><strong id="val-sudah-dibayar">Rp 0</strong></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: BELANJA -->
+    <div id="card-exp" class="card">
+      <div class="sub-tabs">
+        <button id="subbtn-exp-input" class="sub-btn active" onclick="switchSubTab('exp', 'input')">📝 Input Belanja</button>
+        <button id="subbtn-exp-list" class="sub-btn" onclick="switchSubTab('exp', 'list')">📋 Hasil Belanja</button>
+      </div>
+
+      <div id="sub-exp-input" class="sub-panel active">
+        <div class="card-header-row">
+          <h3 class="card-title">➕ Catat Pengeluaran / Bahan</h3>
+          <button id="btn-ref-item" class="refresh-btn" onclick="loadMasterItems(this)">🔄 Refresh</button>
+        </div>
+        <div id="msg-exp" class="msg"></div>
+        <div class="form-group"><label>Tanggal</label><input type="date" id="exp-date"></div>
+        <div class="form-group">
+          <label>Pilih Kategori Belanja</label>
+          <select id="exp-cat" onchange="renderExpenseBatchItems()"><option>Memuat kategori...</option></select>
+        </div>
+        <div id="hpp-sync-box" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:14px;padding:10px 14px;margin-bottom:12px;">
+          <label style="display:flex;align-items:center;gap:10px;margin:0;cursor:pointer;color:#071d54;font-size:13px;">
+            <input type="checkbox" id="exp-auto-hpp" checked style="width:18px;height:18px;margin:0;accent-color:#0b2b7a;">
+            <span>Sekaligus masuk hitungan <span id="hpp-target-label">HPP</span></span>
+          </label>
+        </div>
+        <div class="batch-box">
+          <p class="batch-hint">Isi Qty &amp; Harga Satuan bahan yang dibeli. Kosongkan saja jika stok bahan masih ada.</p>
+          <div id="exp-batch-list" class="exp-batch-list">
+            <p style="text-align:center;color:#64748b;margin:8px 0;">Memuat daftar bahan...</p>
+          </div>
+          <div class="exp-total-bar">
+            <span>Total Belanja Terisi:</span>
+            <span id="exp-batch-grandtotal">Rp 0</span>
+          </div>
+          <button id="btn-save-exp" type="button" class="submit-btn btn-exp" onclick="saveExpBatch(this)">Simpan Semua Belanja Sekaligus</button>
+        </div>
+      </div>
+
+      <div id="sub-exp-list" class="sub-panel">
+        <div class="card-header-row">
+          <h3 class="card-title">Riwayat Pengeluaran</h3>
+          <button id="btn-ref-exp" class="refresh-btn" onclick="loadExpenseHistory(this)">🔄 Refresh</button>
+        </div>
+        <div id="exp-history-list" class="history-list">
+          <p style="text-align:center;color:#64748b;">Memuat data...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: PENJUALAN -->
+    <div id="card-sal" class="card">
+      <div class="sub-tabs">
+        <button id="subbtn-sal-input" class="sub-btn active" onclick="switchSubTab('sal', 'input')">📝 Input / Terjual</button>
+        <button id="subbtn-sal-list" class="sub-btn" onclick="switchSubTab('sal', 'list')">📋 Hasil Penjualan</button>
+      </div>
+
+      <div id="sub-sal-input" class="sub-panel active">
+        <div class="card-header-row">
+          <h3 class="card-title">Update Sisa Stok di Toko</h3>
+          <button type="button" id="btn-sync-batch" class="refresh-btn" onclick="syncBatchInfo(this)">🔄 Refresh</button>
+        </div>
+        <div class="batch-box">
+          <div id="msg-batch" class="msg"></div>
+          <div class="batch-grid">
+            <div>
+              <label class="batch-item-label">Basreng <span id="sisa-Basreng" class="batch-item-sisa">(Sisa: -)</span></label>
+              <input type="number" inputmode="numeric" min="0" id="batch-Basreng" class="batch-input" placeholder="Sisa stok">
+            </div>
+            <div>
+              <label class="batch-item-label">Sumpia Abon <span id="sisa-Sumpia Abon" class="batch-item-sisa">(Sisa: -)</span></label>
+              <input type="number" inputmode="numeric" min="0" id="batch-Sumpia Abon" class="batch-input" placeholder="Sisa stok">
+            </div>
+            <div>
+              <label class="batch-item-label">Keripik Talas <span id="sisa-Keripik Talas" class="batch-item-sisa">(Sisa: -)</span></label>
+              <input type="number" inputmode="numeric" min="0" id="batch-Keripik Talas" class="batch-input" placeholder="Sisa stok">
+            </div>
+            <div>
+              <label class="batch-item-label">Keripik Kaca <span id="sisa-Keripik Kaca" class="batch-item-sisa">(Sisa: -)</span></label>
+              <input type="number" inputmode="numeric" min="0" id="batch-Keripik Kaca" class="batch-input" placeholder="Sisa stok">
+            </div>
+          </div>
+          <button type="button" id="btn-save-batch" class="submit-btn btn-upd" onclick="saveBatchStok(this)">Simpan Semua Sisa Stok Sekaligus</button>
+        </div>
+
+        <hr style="margin:20px 0;border:none;border-top:1px dashed #cbd5e1;">
+
+        <div class="card-header-row">
+          <h3 class="card-title">Catat Kirim Stok ke Toko</h3>
+        </div>
+        <div id="msg-sal" class="msg"></div>
+        <div class="form-group"><label>Tanggal</label><input type="date" id="sal-date"></div>
+        <div class="batch-box">
+          <div class="batch-grid">
+            <div class="batch-item-card">
+              <label class="batch-item-label">Basreng</label>
+              <input type="number" inputmode="numeric" min="1" id="kirim-qty-Basreng" class="batch-input" placeholder="Qty kirim">
+              <input type="number" inputmode="numeric" min="0" id="kirim-price-Basreng" class="batch-input" placeholder="Harga jual">
+            </div>
+            <div class="batch-item-card">
+              <label class="batch-item-label">Sumpia Abon</label>
+              <input type="number" inputmode="numeric" min="1" id="kirim-qty-Sumpia Abon" class="batch-input" placeholder="Qty kirim">
+              <input type="number" inputmode="numeric" min="0" id="kirim-price-Sumpia Abon" class="batch-input" placeholder="Harga jual">
+            </div>
+            <div class="batch-item-card">
+              <label class="batch-item-label">Keripik Talas</label>
+              <input type="number" inputmode="numeric" min="1" id="kirim-qty-Keripik Talas" class="batch-input" placeholder="Qty kirim">
+              <input type="number" inputmode="numeric" min="0" id="kirim-price-Keripik Talas" class="batch-input" placeholder="Harga jual">
+            </div>
+            <div class="batch-item-card">
+              <label class="batch-item-label">Keripik Kaca</label>
+              <input type="number" inputmode="numeric" min="1" id="kirim-qty-Keripik Kaca" class="batch-input" placeholder="Qty kirim">
+              <input type="number" inputmode="numeric" min="0" id="kirim-price-Keripik Kaca" class="batch-input" placeholder="Harga jual">
+            </div>
+          </div>
+          <button id="btn-save-sal" type="button" class="submit-btn btn-sal" onclick="saveSalBatch(this)">Simpan Semua Pengiriman Sekaligus</button>
+        </div>
+      </div>
+
+      <div id="sub-sal-list" class="sub-panel">
+        <div class="card-header-row">
+          <h3 class="card-title">Hasil &amp; Stok Penjualan</h3>
+          <button id="btn-ref-sal" class="refresh-btn" onclick="loadSalesHistory(this)">🔄 Refresh</button>
+        </div>
+        <div id="sal-history-list" class="history-list">
+          <p style="text-align:center;color:#64748b;">Memuat data...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: WITHDRAWAL -->
+    <div id="card-wdr" class="card">
+      <div class="card-header-row">
+        <h3 class="card-title">Mutasi Saldo ATM &amp; Cash</h3>
+      </div>
+      <div id="msg-wdr" class="msg"></div>
+      <div class="form-group"><label>Tanggal</label><input type="date" id="wdr-date"></div>
+      <div class="form-group">
+        <label>Jenis Transaksi</label>
+        <select id="wdr-jenis">
+          <option value="Transfer Toko">📥 Transfer Masuk dari Toko (+ ATM)</option>
+          <option value="Tarik ATM">🏧 Tarik Tunai ATM (- ATM, + Cash)</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Nominal (Rp)</label><input type="number" inputmode="numeric" id="wdr-amount" placeholder="Contoh: 500000"></div>
+      <div class="form-group">
+        <label>Bank / Rekening</label>
+        <select id="wdr-bank">
+          <option value="Mandiri">Mandiri</option>
+          <option value="BCA">BCA</option>
+          <option value="Bank Jago">Bank Jago</option>
+          <option value="QRIS">QRIS</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Keterangan (Opsional)</label><input type="text" id="wdr-note" placeholder="Contoh: Tarik ATM buat belanja"></div>
+      <button id="btn-save-wdr" class="submit-btn btn-wdr" onclick="saveWdr(this)">Simpan Mutasi</button>
+
+      <hr style="margin:20px 0;border:none;border-top:1px dashed #cbd5e1;">
+
+      <div class="card-header-row">
+        <h3 class="card-title">Riwayat Mutasi ATM &amp; Cash</h3>
+        <button id="btn-ref-wdr" class="refresh-btn" onclick="loadWithdrawalHistory(this)">🔄 Refresh</button>
+      </div>
+      <div id="wdr-history-list" class="history-list">
+        <p style="text-align:center;color:#64748b;">Memuat data...</p>
+      </div>
+    </div>
+
+    <!-- TAB 5: PROFIT -->
+    <div id="card-pft" class="card">
+      <div class="card-header-row">
+        <div>
+          <h3 class="card-title">Profit per Pengiriman</h3>
+          <div class="card-sub">Sisa profit penjualan dikurangi pengeluaran Lainya</div>
+        </div>
+        <button id="btn-ref-pft" class="refresh-btn" onclick="loadProfitByShipment(this, true)">🔄 Refresh</button>
+      </div>
+      <div id="pft-summary-note" class="card-sub" style="margin-bottom:10px;">Memuat rekap profit...</div>
+      <div id="pft-history-list" class="history-list">
+        <p style="text-align:center;color:#64748b;">Memuat data...</p>
+      </div>
+    </div>
+  </div>
 
   <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js');
+    // GANTI URL DI BAWAH DENGAN URL DEPLOY APPS SCRIPT KAMU (.../exec)
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyeASkEGU2x5PB3F1_KSELAy0QiE5mdqdwMxAirz2N7d5xOjjDNzXYBet0nXVkUIX0S9Q/exec';
+
+    let dashboardCache = { periods: [], totalPendapatan: 0, sudahDibayarkan: 0 };
+    let unsoldCache = [];
+    let masterGroupsCache = {};
+    let currentExpItems = [];
+    let expRowDomRefs = [];
+    let expCalcTimer = null;
+    let profitShipmentLoaded = false;
+    let expHistoryLoaded = false;
+    let salHistoryLoaded = false;
+    let wdrHistoryLoaded = false;
+    const BATCH_PRODUCTS = ['Basreng', 'Sumpia Abon', 'Keripik Talas', 'Keripik Kaca'];
+
+    // Helper Fetch API (GET)
+    async function apiGet(action) {
+      const res = await fetch(`${API_URL}?action=${encodeURIComponent(action)}`, {
+        method: 'GET',
+        redirect: 'follow'
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.message || 'Gagal mengambil data');
+      return json.data;
     }
+
+    // Helper Fetch API (POST) - pakai text/plain agar bebas blokir CORS preflight
+    async function apiPost(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    function formatRp(num) {
+      const n = Number(num || 0);
+      return (n < 0 ? '-' : '') + 'Rp ' + Math.abs(Math.round(n)).toLocaleString('id-ID');
+    }
+
+    function setBtnLoading(btn, isLoading, loadingText) {
+      if (!btn) return;
+      if (isLoading) {
+        if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-icon"></span>' + (loadingText || 'Memuat...');
+      } else {
+        btn.disabled = false;
+        if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+      }
+    }
+
+    function setToday() {
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      ['exp-date', 'sal-date', 'wdr-date'].forEach(id => {
+        document.getElementById(id).value = today;
+      });
+    }
+
+    function formatDateId(isoDate) {
+      const p = isoDate.split('-');
+      return `${p[2]}-${p[1]}-${p[0]}`;
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('card-' + tab).classList.add('active');
+
+      if (tab === 'exp' && !expHistoryLoaded) loadExpenseHistory(document.getElementById('btn-ref-exp'));
+      if (tab === 'sal') {
+        renderBatchSisaInfo();
+        if (!salHistoryLoaded) loadSalesHistory(document.getElementById('btn-ref-sal'));
+      }
+      if (tab === 'wdr' && !wdrHistoryLoaded) loadWithdrawalHistory(document.getElementById('btn-ref-wdr'));
+      if (tab === 'pft' && !profitShipmentLoaded) loadProfitByShipment(document.getElementById('btn-ref-pft'), false);
+    }
+
+    function switchSubTab(parentTab, sub) {
+      ['input', 'list'].forEach(s => {
+        document.getElementById(`subbtn-${parentTab}-${s}`).classList.toggle('active', s === sub);
+        document.getElementById(`sub-${parentTab}-${s}`).classList.toggle('active', s === sub);
+      });
+      if (parentTab === 'exp' && sub === 'list' && !expHistoryLoaded) loadExpenseHistory(document.getElementById('btn-ref-exp'));
+      if (parentTab === 'sal' && sub === 'list' && !salHistoryLoaded) loadSalesHistory(document.getElementById('btn-ref-sal'));
+    }
+
+    function showMsg(id, text, isErr) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = 'msg ' + (isErr ? 'err' : 'ok');
+      setTimeout(() => { el.className = 'msg'; }, 4000);
+    }
+
+    function applyDashboardResponse(res) {
+      dashboardCache = res || { periods: [], totalPendapatan: 0, sudahDibayarkan: 0 };
+      const list = dashboardCache.periods || [];
+      const sel = document.getElementById('dash-period');
+      sel.innerHTML = '';
+
+      document.getElementById('val-total-pendapatan').textContent = formatRp(dashboardCache.totalPendapatan);
+      document.getElementById('val-sudah-dibayar').textContent = formatRp(dashboardCache.sudahDibayarkan);
+
+      if (list.length === 0) {
+        sel.innerHTML = '<option>Periode: -</option>';
+        return;
+      }
+      list.forEach((r, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = 'Periode: ' + r.periode;
+        sel.appendChild(opt);
+      });
+      sel.value = list.length - 1;
+      renderSelectedPeriod();
+    }
+
+    function applyMasterItemsResponse(items) {
+      const sel = document.getElementById('exp-cat');
+      sel.innerHTML = '';
+      masterGroupsCache = {};
+      const order = [];
+      (items || []).forEach(row => {
+        if (String(row.category || '').toUpperCase().includes('HPP')) return;
+        if (!masterGroupsCache[row.category]) {
+          masterGroupsCache[row.category] = [];
+          order.push(row.category);
+        }
+        masterGroupsCache[row.category].push(row.item);
+      });
+      order.forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = `${cat} (${masterGroupsCache[cat].length} bahan)`;
+        sel.appendChild(opt);
+      });
+      renderExpenseBatchItems();
+    }
+
+    async function loadInitialData() {
+      try {
+        const bundle = await apiGet('init');
+        if (!bundle) return;
+        applyMasterItemsResponse(bundle.masterItems);
+        applyDashboardResponse(bundle.dashboard);
+        unsoldCache = bundle.activeSales || [];
+        renderBatchSisaInfo();
+      } catch (err) {
+        document.getElementById('dash-period').innerHTML = '<option>Gagal memuat data</option>';
+        console.error(err);
+      }
+    }
+
+    async function loadDashboard(btn) {
+      const targetBtn = btn || document.getElementById('btn-ref-dash');
+      setBtnLoading(targetBtn, true, 'Memuat...');
+      try {
+        const res = await apiGet('dashboard');
+        applyDashboardResponse(res);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setBtnLoading(targetBtn, false);
+      }
+    }
+
+    function renderSelectedPeriod() {
+      const idx = document.getElementById('dash-period').value;
+      const r = (dashboardCache.periods || [])[idx];
+      if (!r) return;
+      document.getElementById('val-cash').textContent = formatRp(r.sisaCash);
+      document.getElementById('val-atm').textContent = formatRp(r.uangAtm);
+      document.getElementById('val-sal').textContent = formatRp(r.saldoToko);
+    }
+
+    function toggleHppOption() {
+      const kat = document.getElementById('exp-cat').value || '';
+      const box = document.getElementById('hpp-sync-box');
+      const lbl = document.getElementById('hpp-target-label');
+      const chk = document.getElementById('exp-auto-hpp');
+      if (!box || !lbl || !chk) return;
+      if (kat.endsWith('Belanja')) {
+        lbl.textContent = kat.replace(/Belanja$/, 'HPP');
+        box.style.display = 'block';
+        chk.checked = true;
+      } else {
+        box.style.display = 'none';
+        chk.checked = false;
+      }
+    }
+
+    function scheduleExpBatchTotals() {
+      if (expCalcTimer) clearTimeout(expCalcTimer);
+      expCalcTimer = setTimeout(() => {
+        let grand = 0;
+        for (let i = 0; i < expRowDomRefs.length; i++) {
+          const ref = expRowDomRefs[i];
+          const sub = (Number(ref.qEl.value) || 0) * (Number(ref.pEl.value) || 0);
+          grand += sub;
+          const nextTxt = sub > 0 ? formatRp(sub) : '';
+          if (ref.subEl.textContent !== nextTxt) ref.subEl.textContent = nextTxt;
+        }
+        const gEl = document.getElementById('exp-batch-grandtotal');
+        const grandTxt = formatRp(grand);
+        if (gEl && gEl.textContent !== grandTxt) gEl.textContent = grandTxt;
+      }, 150);
+    }
+
+    function renderExpenseBatchItems() {
+      const kat = document.getElementById('exp-cat').value || '';
+      toggleHppOption();
+      const box = document.getElementById('exp-batch-list');
+      currentExpItems = masterGroupsCache[kat] || [];
+      expRowDomRefs = [];
+
+      if (currentExpItems.length === 0) {
+        box.innerHTML = '<p style="text-align:center;color:#64748b;margin:8px 0;">Tidak ada item pada kategori ini.</p>';
+        scheduleExpBatchTotals();
+        return;
+      }
+
+      box.innerHTML = currentExpItems.map((itm, idx) => `
+        <div class="exp-item-card">
+          <div class="exp-item-header">
+            <span class="exp-item-name">${itm}</span>
+            <span id="exp-b-sub-${idx}" class="exp-item-subtot"></span>
+          </div>
+          <div class="exp-row-inputs">
+            <input type="number" inputmode="decimal" min="0" id="exp-b-qty-${idx}" class="batch-input" placeholder="Qty">
+            <input type="number" inputmode="numeric" min="0" id="exp-b-price-${idx}" class="batch-input" placeholder="Harga (Rp)">
+          </div>
+          <input type="text" id="exp-b-note-${idx}" class="batch-input" placeholder="Catatan opsional">
+        </div>
+      `).join('');
+
+      for (let i = 0; i < currentExpItems.length; i++) {
+        expRowDomRefs.push({
+          qEl: document.getElementById(`exp-b-qty-${i}`),
+          pEl: document.getElementById(`exp-b-price-${i}`),
+          nEl: document.getElementById(`exp-b-note-${i}`),
+          subEl: document.getElementById(`exp-b-sub-${i}`)
+        });
+      }
+      scheduleExpBatchTotals();
+    }
+
+    document.getElementById('exp-batch-list').addEventListener('change', scheduleExpBatchTotals);
+    document.getElementById('exp-batch-list').addEventListener('blur', scheduleExpBatchTotals, true);
+
+    async function loadMasterItems(btn) {
+      const targetBtn = btn || document.getElementById('btn-ref-item');
+      setBtnLoading(targetBtn, true, 'Muat...');
+      try {
+        applyMasterItemsResponse(await apiGet('masterItems'));
+      } finally {
+        setBtnLoading(targetBtn, false);
+      }
+    }
+
+    async function loadExpenseHistory(btn) {
+      const targetBtn = btn || document.getElementById('btn-ref-exp');
+      const box = document.getElementById('exp-history-list');
+      setBtnLoading(targetBtn, true, 'Memuat...');
+      try {
+        const rows = await apiGet('expenseHistory');
+        expHistoryLoaded = true;
+        const filtered = (rows || []).filter(r => !String(r.kategori || '').toUpperCase().includes('HPP'));
+        if (filtered.length === 0) {
+          box.innerHTML = '<p style="text-align:center;color:#64748b;">Belum ada data pengeluaran.</p>';
+          return;
+        }
+        box.innerHTML = filtered.map(r => `
+          <div class="history-card">
+            <div class="history-top"><span class="history-title">${r.item}</span><span class="history-date">${r.tanggal}</span></div>
+            <div class="history-sub">${r.kategori}${r.catatan ? ' • ' + r.catatan : ''}</div>
+            <div class="history-meta">
+              <span class="pill">Qty: ${r.qty}</span>
+              <span class="pill">@ ${formatRp(r.harga)}</span>
+              <span class="pill pill-blue">Total: ${formatRp(r.total)}</span>
+            </div>
+          </div>
+        `).join('');
+      } finally {
+        setBtnLoading(targetBtn, false);
+      }
+    }
+
+    async function loadSalesHistory(btn) {
+      const targetBtn = btn || document.getElementById('btn-ref-sal');
+      const box = document.getElementById('sal-history-list');
+      setBtnLoading(targetBtn, true, 'Memuat...');
+      try {
+        const rows = await apiGet('salesHistory');
+        salHistoryLoaded = true;
+        if (!rows || rows.length === 0) {
+          box.innerHTML = '<p style="text-align:center;color:#64748b;">Belum ada data penjualan.</p>';
+          return;
+        }
+        box.innerHTML = rows.map(r => `
+          <div class="history-card">
+            <div class="history-top"><span class="history-title">${r.produk}</span><span class="history-date">${r.tanggal}</span></div>
+            <div class="history-sub">ID: ${r.idKirim} • Harga: ${formatRp(r.hargaSatuan)}</div>
+            <div class="history-meta">
+              <span class="pill">Kirim: ${r.jumlahKirim}</span>
+              <span class="pill pill-green">Terjual: ${r.terjual}</span>
+              <span class="pill pill-amber">Belum Terjual: ${r.belumTerjual}</span>
+              <span class="pill pill-blue">Omzet: ${formatRp(r.totalPenjualan)}</span>
+            </div>
+          </div>
+        `).join('');
+      } finally {
+        setBtnLoading(targetBtn, false);
+      }
+    }
+
+    async function loadWithdrawalHistory(btn) {
+      const targetBtn = btn || document.getElementById('btn-ref-wdr');
+      const box = document.getElementById('wdr-history-list');
+      setBtnLoading(targetBtn, true, 'Memuat...');
+      try {
+        const rows = await apiGet('withdrawalHistory');
+        wdrHistoryLoaded = true;
+        if (!rows || rows.length === 0) {
+          box.innerHTML = '<p style="text-align:center;color:#64748b;">Belum ada data mutasi.</p>';
+          return;
+        }
+        box.innerHTML = rows.map(r => {
+          const isTransfer = Number(r.transferToko || 0) > 0;
+          return `
+            <div class="history-card">
+              <div class="history-top">
+                <span class="history-title">${isTransfer ? 'Transfer Masuk Toko' : 'Tarik Tunai ATM'}</span>
+                <span class="history-date">${r.tanggal}</span>
+              </div>
+              <div class="history-sub">Bank: ${r.bank || '-'}${r.keterangan ? ' • ' + r.keterangan : ''}</div>
+              <div class="history-meta">
+                <span class="pill ${isTransfer ? 'pill-blue' : 'pill-amber'}">Nominal: ${formatRp(isTransfer ? r.transferToko : r.tarikAtm)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } finally {
+        setBtnLoading(targetBtn, false);
+      }
+    }
+
+    async function loadProfitByShipment(btn, forceRefresh) {
+      const targetBtn = btn || document.getElementById('btn-ref-pft');
+      const box = document.getElementById('pft-history-list');
+      const noteEl = document.getElementById('pft-summary-note');
+      if (!box || (!forceRefresh && profitShipmentLoaded)) return;
+
+      setBtnLoading(targetBtn, true, 'Memuat...');
+      if (noteEl) noteEl.textContent = 'Menghitung sisa profit real-time...';
+      try {
+        const data = await apiGet('profitByShipment') || { totalPenjualan: 0, totalProfit: 0, totalLainya: 0, hasilProfit: 0, shipments: [], lainyaItems: [] };
+        profitShipmentLoaded = true;
+        const hasil = Number(data.hasilProfit || 0);
+        const isNeg = hasil < 0;
+        if (noteEl) noteEl.textContent = 'Real-time: Total Profit Penjualan dikurangi Pengeluaran Lainya';
+
+        const summaryHtml = `
+          <div class="history-card">
+            <div class="history-top"><span class="history-title">Nominal Hasil Profit</span><span class="history-date">Real-time</span></div>
+            <div class="profit-grid">
+              <div class="profit-box" style="background:#f0fdf4;border-color:#bbf7d0;">
+                <div class="profit-box-label" style="color:#166534;">Total Profit Penjualan</div>
+                <div class="profit-box-val" style="color:#15803d;">${formatRp(data.totalProfit)}</div>
+              </div>
+              <div class="profit-box" style="background:#fffbeb;border-color:#fde68a;">
+                <div class="profit-box-label" style="color:#92400e;">Pengeluaran Lainya</div>
+                <div class="profit-box-val" style="color:#b45309;">- ${formatRp(data.totalLainya)}</div>
+              </div>
+              <div class="profit-box" style="grid-column:span 2;background:${isNeg ? '#fef2f2' : '#eff6ff'};border-color:${isNeg ? '#fca5a5' : '#93c5fd'};">
+                <div class="profit-box-label" style="color:${isNeg ? '#991b1b' : '#1e40af'};">Hasil Profit</div>
+                <div class="profit-box-val" style="font-size:15.5px;color:${isNeg ? '#b91c1c' : '#071d54'};">${formatRp(hasil)}</div>
+              </div>
+            </div>
+          </div>`;
+
+        const lainyaHtml = (data.lainyaItems || []).map(l => `
+          <div class="history-card">
+            <div class="history-top"><span class="history-title">${l.item}${l.keterangan ? ' • ' + l.keterangan : ''}</span><span class="history-date">${l.tanggal || '-'}</span></div>
+            <div class="history-sub">${l.kategori}</div>
+            <div class="history-meta"><span class="pill pill-amber">Lainya: - ${formatRp(l.nominal)}</span></div>
+          </div>`).join('');
+
+        const shipHtml = (data.shipments || []).map(s => `
+          <div class="history-card">
+            <div class="history-top"><span class="history-title">${s.idKirim} • ${s.produk}</span><span class="history-date">${s.tanggal || '-'}</span></div>
+            <div class="history-meta"><span class="pill pill-blue">Penjualan: ${formatRp(s.totalPenjualan)}</span><span class="pill pill-green">Profit: ${formatRp(s.totalProfit)}</span></div>
+          </div>`).join('');
+
+        box.innerHTML = summaryHtml +
+          (lainyaHtml ? '<div class="card-sub" style="margin-top:6px;">Rincian Pengeluaran Lainya</div>' + lainyaHtml : '') +
+          (shipHtml ? '<div class="card-sub" style="margin-top:6px;">Rincian Profit Penjualan</div>' + shipHtml : '');
+      } catch (err) {
+        if (noteEl) noteEl.textContent = 'Gagal memuat rekap profit.';
+        box.innerHTML = `<p style="text-align:center;color:#991b1b;">${err.message}</p>`;
+      } finally {
+        setBtnLoading(targetBtn, false);
+      }
+    }
+
+    function renderBatchSisaInfo() {
+      const total = {};
+      for (const row of unsoldCache) {
+        const p = String(row.produk || '').trim();
+        const s = Number(row.belumTerjual || 0);
+        if (p && s > 0) total[p] = (total[p] || 0) + s;
+      }
+      BATCH_PRODUCTS.forEach(prod => {
+        const el = document.getElementById('sisa-' + prod);
+        if (el) el.textContent = `(Sisa: ${total[prod] || 0})`;
+      });
+    }
+
+    async function syncBatchInfo(btn) {
+      setBtnLoading(btn, true, 'Sync...');
+      try {
+        unsoldCache = await apiGet('activeSales') || [];
+        renderBatchSisaInfo();
+      } finally {
+        setBtnLoading(btn, false);
+      }
+    }
+
+    async function saveBatchStok(btn) {
+      const items = [];
+      BATCH_PRODUCTS.forEach(prod => {
+        const inp = document.getElementById('batch-' + prod);
+        if (inp && inp.value !== '') items.push({ produk: prod, sisa: Number(inp.value) });
+      });
+      if (items.length === 0) return showMsg('msg-batch', 'Isi minimal satu kolom sisa stok terlebih dahulu!', true);
+
+      setBtnLoading(btn, true, 'Menyimpan...');
+      try {
+        const res = await apiPost({ action: 'batchUpdateUnsold', items });
+        showMsg('msg-batch', res.message, !res.ok);
+        if (res.ok) {
+          BATCH_PRODUCTS.forEach(prod => { document.getElementById('batch-' + prod).value = ''; });
+          profitShipmentLoaded = false;
+          salHistoryLoaded = false;
+          syncBatchInfo();
+          loadDashboard();
+        }
+      } catch (err) {
+        showMsg('msg-batch', 'GAGAL: ' + err.message, true);
+      } finally {
+        setBtnLoading(btn, false);
+      }
+    }
+
+    async function saveExpBatch(btn) {
+      const d = document.getElementById('exp-date').value;
+      const kat = document.getElementById('exp-cat').value;
+      const autoHpp = !!document.getElementById('exp-auto-hpp')?.checked;
+      if (!d) return alert('Tanggal wajib diisi!');
+
+      const items = [];
+      const missingPrice = [];
+      currentExpItems.forEach((itm, idx) => {
+        const ref = expRowDomRefs[idx];
+        const rawQ = ref?.qEl.value.trim() || '';
+        const rawP = ref?.pEl.value.trim() || '';
+        if (rawQ !== '') {
+          if (rawP === '') missingPrice.push(itm);
+          else items.push({ item: itm, qty: Number(rawQ), harga: Number(rawP), catatan: ref.nEl.value.trim() });
+        }
+      });
+      if (missingPrice.length > 0) return showMsg('msg-exp', `GAGAL: Isi Harga Satuan untuk ${missingPrice.join(', ')}!`, true);
+      if (items.length === 0) return showMsg('msg-exp', 'GAGAL: Isi minimal satu Qty bahan yang dibeli!', true);
+
+      setBtnLoading(btn, true, 'Menyimpan...');
+      try {
+        const res = await apiPost({ action: 'batchSaveExpense', tanggal: formatDateId(d), kategori: kat, items, autoHpp });
+        showMsg('msg-exp', res.message, !res.ok);
+        if (res.ok) {
+          expRowDomRefs.forEach(r => { r.qEl.value = ''; r.pEl.value = ''; r.nEl.value = ''; });
+          profitShipmentLoaded = false;
+          expHistoryLoaded = false;
+          scheduleExpBatchTotals();
+          loadDashboard();
+        }
+      } catch (err) {
+        showMsg('msg-exp', 'GAGAL: ' + err.message, true);
+      } finally {
+        setBtnLoading(btn, false);
+      }
+    }
+
+    async function saveSalBatch(btn) {
+      const d = document.getElementById('sal-date').value;
+      if (!d) return alert('Tanggal wajib diisi!');
+
+      const items = [];
+      const missingPrice = [];
+      BATCH_PRODUCTS.forEach(prod => {
+        const rawQty = document.getElementById('kirim-qty-' + prod)?.value.trim() || '';
+        const rawPrice = document.getElementById('kirim-price-' + prod)?.value.trim() || '';
+        if (rawQty !== '') {
+          if (rawPrice === '') missingPrice.push(prod);
+          else items.push({ produk: prod, jumlahKirim: Number(rawQty), hargaSatuan: Number(rawPrice) });
+        }
+      });
+      if (missingPrice.length > 0) return showMsg('msg-sal', `GAGAL: Isi Harga Jual untuk ${missingPrice.join(', ')}!`, true);
+      if (items.length === 0) return showMsg('msg-sal', 'GAGAL: Isi minimal satu Qty Kirim produk terlebih dahulu!', true);
+
+      setBtnLoading(btn, true, 'Menyimpan...');
+      try {
+        const res = await apiPost({ action: 'batchSaveSales', tanggal: formatDateId(d), items });
+        showMsg('msg-sal', res.message, !res.ok);
+        if (res.ok) {
+          BATCH_PRODUCTS.forEach(prod => {
+            document.getElementById('kirim-qty-' + prod).value = '';
+            document.getElementById('kirim-price-' + prod).value = '';
+          });
+          profitShipmentLoaded = false;
+          salHistoryLoaded = false;
+          loadDashboard();
+          syncBatchInfo();
+        }
+      } catch (err) {
+        showMsg('msg-sal', 'GAGAL: ' + err.message, true);
+      } finally {
+        setBtnLoading(btn, false);
+      }
+    }
+
+    async function saveWdr(btn) {
+      const d = document.getElementById('wdr-date').value;
+      const jenis = document.getElementById('wdr-jenis').value;
+      const jumlah = document.getElementById('wdr-amount').value;
+      const bank = document.getElementById('wdr-bank').value;
+      const keterangan = document.getElementById('wdr-note').value;
+      if (!d || !jumlah) return alert('Tanggal dan Nominal wajib diisi!');
+
+      setBtnLoading(btn, true, 'Menyimpan...');
+      try {
+        const res = await apiPost({ action: 'saveWithdrawal', tanggal: formatDateId(d), jumlah, bank, jenis, keterangan });
+        showMsg('msg-wdr', res.message, !res.ok);
+        if (res.ok) {
+          document.getElementById('wdr-amount').value = '';
+          document.getElementById('wdr-note').value = '';
+          wdrHistoryLoaded = false;
+          loadDashboard();
+          loadWithdrawalHistory();
+        }
+      } catch (err) {
+        showMsg('msg-wdr', 'GAGAL: ' + err.message, true);
+      } finally {
+        setBtnLoading(btn, false);
+      }
+    }
+
+    setToday();
+    loadInitialData();
   </script>
 </body>
 </html>
