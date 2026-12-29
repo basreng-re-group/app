@@ -6,6 +6,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#061a4d">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./LogoBasreng.png">
   <title>R.E SNACK - Keuangan &amp; Stok</title>
   <style>
     *, *::before, *::after {
@@ -307,7 +309,7 @@
         <img
           id="brand-logo"
           class="logo-img"
-          src="https://lh3.googleusercontent.com/d/1d1pephQ2Oabq5nho0UAf-jxfpOnpTFLe"
+          src="./LogoBasreng.png"
           alt="Logo Basreng RE"
           loading="lazy"
           onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2250%22 fill=%22%23071d54%22/><text x=%2250%22 y=%2258%22 font-size=%2234%22 font-weight=%22bold%22 fill=%22%23f5d061%22 text-anchor=%22middle%22>RE</text></svg>'"
@@ -536,7 +538,6 @@
   </div>
 
   <script>
-    // GANTI URL DI BAWAH DENGAN URL DEPLOY APPS SCRIPT KAMU (.../exec)
     const API_URL = 'https://script.google.com/macros/s/AKfycbyeASkEGU2x5PB3F1_KSELAy0QiE5mdqdwMxAirz2N7d5xOjjDNzXYBet0nXVkUIX0S9Q/exec';
 
     let dashboardCache = { periods: [], totalPendapatan: 0, sudahDibayarkan: 0 };
@@ -1093,6 +1094,12 @@
       } finally {
         setBtnLoading(btn, false);
       }
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW gagal:', err));
+      });
     }
 
     setToday();
