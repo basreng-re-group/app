@@ -373,6 +373,11 @@
           <h3 class="card-title">Riwayat Pengeluaran</h3>
           <button id="btn-ref-exp" class="refresh-btn" onclick="loadExpenseHistory(this)">🔄 Refresh</button>
         </div>
+        <div class="period-wrap">
+          <select id="exp-period" class="period-select" onchange="renderExpenseHistory()">
+            <option value="ALL">Semua Bulan</option>
+          </select>
+        </div>
         <div id="exp-history-list" class="history-list">
           <p style="text-align:center;color:#64748b;">Memuat data...</p>
         </div>
@@ -453,6 +458,11 @@
           <h3 class="card-title">Hasil &amp; Stok Penjualan</h3>
           <button id="btn-ref-sal" class="refresh-btn" onclick="loadSalesHistory(this)">🔄 Refresh</button>
         </div>
+        <div class="period-wrap">
+          <select id="sal-period" class="period-select" onchange="renderSalesHistory()">
+            <option value="ALL">Semua Bulan</option>
+          </select>
+        </div>
         <div id="sal-history-list" class="history-list">
           <p style="text-align:center;color:#64748b;">Memuat data...</p>
         </div>
@@ -522,6 +532,8 @@
     let currentExpItems = [];
     let expRowDomRefs = [];
     let expCalcTimer = null;
+    let expHistoryCache = [];
+    let salHistoryCache = [];
     let profitShipmentLoaded = false;
     let expHistoryLoaded = false;
     let salHistoryLoaded = false;
@@ -618,6 +630,65 @@
       return m ? { bln: Number(m[1]), thn: m[2] } : { bln: 1, thn: String(new Date().getFullYear()) };
     }
 
+    function extractMonthYear_(dateStr) {
+      const s = String(dateStr || '').trim();
+      const m = s.match(/^\d{1,2}-(\d{1,2})-(\d{4})$/);
+      if (m) return `${Number(m[1])}-${m[2]}`;
+      const m2 = s.match(/^(\d{4})-(\d{1,2})-\d{1,2}$/);
+      if (m2) return `${Number(m2[2])}-${m2[1]}`;
+      return '';
+    }
+
+    function populateHistoryPeriodSelect_(selId, rows) {
+      const sel = document.getElementById(selId);
+      if (!sel) return;
+      const prevVal = sel.value;
+      sel.innerHTML = '';
+
+      const groups = {};
+      rows.forEach(r => {
+        const key = extractMonthYear_(r.tanggal);
+        if (!key) return;
+        const p = parsePeriode_(key);
+        if (!groups[p.thn]) groups[p.thn] = new Set();
+        groups[p.thn].add(p.bln);
+      });
+
+      const optAll = document.createElement('option');
+      optAll.value = 'ALL';
+      optAll.textContent = 'Semua Bulan';
+      sel.appendChild(optAll);
+
+      const years = Object.keys(groups).sort((a, b) => Number(b) - Number(a));
+      let firstKey = null;
+      let currentMonthKey = null;
+
+      const now = new Date();
+      const curKey = `${now.getMonth() + 1}-${now.getFullYear()}`;
+
+      years.forEach(thn => {
+        const optGroup = document.createElement('optgroup');
+        optGroup.label = `Tahun ${thn}`;
+        const months = [...groups[thn]].sort((a, b) => b - a);
+        months.forEach(bln => {
+          const key = `${bln}-${thn}`;
+          const opt = document.createElement('option');
+          opt.value = key;
+          opt.textContent = `${NAMA_BULAN_ID[bln - 1] || bln} ${thn}`;
+          optGroup.appendChild(opt);
+          if (firstKey === null) firstKey = key;
+          if (key === curKey) currentMonthKey = key;
+        });
+        sel.appendChild(optGroup);
+      });
+
+      if (prevVal && (prevVal === 'ALL' || [...sel.options].some(o => o.value === prevVal))) {
+        sel.value = prevVal;
+      } else {
+        sel.value = currentMonthKey || firstKey || 'ALL';
+      }
+    }
+
     function applyDashboardResponse(res) {
       dashboardCache = res || { periods: [], totalPendapatan: 0, sudahDibayarkan: 0 };
       const list = dashboardCache.periods || [];
@@ -632,7 +703,6 @@
         return;
       }
 
-      // Kelompokkan berdasarkan tahun
       const groups = {};
       list.forEach((r, idx) => {
         const p = parsePeriode_(r.periode);
@@ -640,7 +710,6 @@
         groups[p.thn].push({ idx, bln: p.bln, thn: p.thn });
       });
 
-      // Urutkan tahun terbaru di atas (2027, lalu 2026, dst.)
       const years = Object.keys(groups).sort((a, b) => Number(b) - Number(a));
       let firstIdx = null;
       let currentMonthIdx = null;
@@ -653,12 +722,11 @@
         const optGroup = document.createElement('optgroup');
         optGroup.label = `Tahun ${thn}`;
 
-        // Urutkan bulan terbaru di atas dalam tiap tahun
         groups[thn].sort((a, b) => b.bln - a.bln);
         groups[thn].forEach(item => {
           const opt = document.createElement('option');
           opt.value = item.idx;
-          opt.textContent = `${NAMA_BULAN_ID[item.bln - 1] || item.bln} ${item.thn}`;
+          opt.textContent = `${NAMA_BULAN_ID[item.bln - 1] || item.bln} ${thn}`;
           optGroup.appendChild(opt);
 
           if (firstIdx === null) firstIdx = item.idx;
@@ -668,7 +736,6 @@
         sel.appendChild(optGroup);
       });
 
-      // Otomatis pilih bulan berjalan; jika belum ada di sheet, pilih yang paling atas (terbaru)
       sel.value = currentMonthIdx !== null ? currentMonthIdx : firstIdx;
       renderSelectedPeriod();
     }
@@ -815,57 +882,78 @@
       }
     }
 
+    function renderExpenseHistory() {
+      const box = document.getElementById('exp-history-list');
+      const period = document.getElementById('exp-period')?.value || 'ALL';
+      const filtered = period === 'ALL'
+        ? expHistoryCache
+        : expHistoryCache.filter(r => extractMonthYear_(r.tanggal) === period);
+
+      if (filtered.length === 0) {
+        box.innerHTML = '<p style="text-align:center;color:#64748b;">Belum ada data pengeluaran pada bulan ini.</p>';
+        return;
+      }
+      box.innerHTML = filtered.map(r => `
+        <div class="history-card">
+          <div class="history-top"><span class="history-title">${r.item}</span><span class="history-date">${r.tanggal}</span></div>
+          <div class="history-sub">${r.kategori}${r.catatan ? ' • ' + r.catatan : ''}</div>
+          <div class="history-meta">
+            <span class="pill">Qty: ${r.qty}</span>
+            <span class="pill">@ ${formatRp(r.harga)}</span>
+            <span class="pill pill-blue">Total: ${formatRp(r.total)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
     async function loadExpenseHistory(btn) {
       const targetBtn = btn || document.getElementById('btn-ref-exp');
-      const box = document.getElementById('exp-history-list');
       setBtnLoading(targetBtn, true, 'Memuat...');
       try {
         const rows = await apiGet('expenseHistory');
         expHistoryLoaded = true;
-        const filtered = (rows || []).filter(r => !String(r.kategori || '').toUpperCase().includes('HPP'));
-        if (filtered.length === 0) {
-          box.innerHTML = '<p style="text-align:center;color:#64748b;">Belum ada data pengeluaran.</p>';
-          return;
-        }
-        box.innerHTML = filtered.map(r => `
-          <div class="history-card">
-            <div class="history-top"><span class="history-title">${r.item}</span><span class="history-date">${r.tanggal}</span></div>
-            <div class="history-sub">${r.kategori}${r.catatan ? ' • ' + r.catatan : ''}</div>
-            <div class="history-meta">
-              <span class="pill">Qty: ${r.qty}</span>
-              <span class="pill">@ ${formatRp(r.harga)}</span>
-              <span class="pill pill-blue">Total: ${formatRp(r.total)}</span>
-            </div>
-          </div>
-        `).join('');
+        expHistoryCache = (rows || []).filter(r => !String(r.kategori || '').toUpperCase().includes('HPP'));
+        populateHistoryPeriodSelect_('exp-period', expHistoryCache);
+        renderExpenseHistory();
       } finally {
         setBtnLoading(targetBtn, false);
       }
     }
 
+    function renderSalesHistory() {
+      const box = document.getElementById('sal-history-list');
+      const period = document.getElementById('sal-period')?.value || 'ALL';
+      const filtered = period === 'ALL'
+        ? salHistoryCache
+        : salHistoryCache.filter(r => extractMonthYear_(r.tanggal) === period);
+
+      if (filtered.length === 0) {
+        box.innerHTML = '<p style="text-align:center;color:#64748b;">Belum ada data penjualan pada bulan ini.</p>';
+        return;
+      }
+      box.innerHTML = filtered.map(r => `
+        <div class="history-card">
+          <div class="history-top"><span class="history-title">${r.produk}</span><span class="history-date">${r.tanggal}</span></div>
+          <div class="history-sub">ID: ${r.idKirim} • Harga: ${formatRp(r.hargaSatuan)}</div>
+          <div class="history-meta">
+            <span class="pill">Kirim: ${r.jumlahKirim}</span>
+            <span class="pill pill-green">Terjual: ${r.terjual}</span>
+            <span class="pill pill-amber">Belum Terjual: ${r.belumTerjual}</span>
+            <span class="pill pill-blue">Omzet: ${formatRp(r.totalPenjualan)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
     async function loadSalesHistory(btn) {
       const targetBtn = btn || document.getElementById('btn-ref-sal');
-      const box = document.getElementById('sal-history-list');
       setBtnLoading(targetBtn, true, 'Memuat...');
       try {
         const rows = await apiGet('salesHistory');
         salHistoryLoaded = true;
-        if (!rows || rows.length === 0) {
-          box.innerHTML = '<p style="text-align:center;color:#64748b;">Belum ada data penjualan.</p>';
-          return;
-        }
-        box.innerHTML = rows.map(r => `
-          <div class="history-card">
-            <div class="history-top"><span class="history-title">${r.produk}</span><span class="history-date">${r.tanggal}</span></div>
-            <div class="history-sub">ID: ${r.idKirim} • Harga: ${formatRp(r.hargaSatuan)}</div>
-            <div class="history-meta">
-              <span class="pill">Kirim: ${r.jumlahKirim}</span>
-              <span class="pill pill-green">Terjual: ${r.terjual}</span>
-              <span class="pill pill-amber">Belum Terjual: ${r.belumTerjual}</span>
-              <span class="pill pill-blue">Omzet: ${formatRp(r.totalPenjualan)}</span>
-            </div>
-          </div>
-        `).join('');
+        salHistoryCache = rows || [];
+        populateHistoryPeriodSelect_('sal-period', salHistoryCache);
+        renderSalesHistory();
       } finally {
         setBtnLoading(targetBtn, false);
       }
