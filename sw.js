@@ -1,4 +1,4 @@
-const CACHE_NAME = 're-group-v2';
+const CACHE_NAME = 're-group-v3';
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();
