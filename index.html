@@ -635,29 +635,67 @@
       setTimeout(() => { el.className = 'msg'; }, 4000);
     }
 
-    function applyDashboardResponse(res) {
-      dashboardCache = res || { periods: [], totalPendapatan: 0, sudahDibayarkan: 0 };
-      const list = dashboardCache.periods || [];
-      const sel = document.getElementById('dash-period');
-      sel.innerHTML = '';
+    const NAMA_BULAN_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 
-      document.getElementById('val-total-pendapatan').textContent = formatRp(dashboardCache.totalPendapatan);
-      document.getElementById('val-sudah-dibayar').textContent = formatRp(dashboardCache.sudahDibayarkan);
+function parsePeriode_(str) {
+  const m = String(str || '').trim().match(/^(\d{1,2})-(\d{4})$/);
+  return m ? { bln: Number(m[1]), thn: m[2] } : { bln: 1, thn: String(new Date().getFullYear()) };
+}
 
-      if (list.length === 0) {
-        sel.innerHTML = '<option>Periode: -</option>';
-        return;
-      }
-      list.forEach((r, idx) => {
-        const opt = document.createElement('option');
-        opt.value = idx;
-        opt.textContent = 'Periode: ' + r.periode;
-        sel.appendChild(opt);
-      });
-      sel.value = list.length - 1;
-      renderSelectedPeriod();
-    }
+function applyDashboardResponse(res) {
+  dashboardCache = res || { periods: [], totalPendapatan: 0, sudahDibayarkan: 0 };
+  const list = dashboardCache.periods || [];
+  const sel = document.getElementById('dash-period');
+  sel.innerHTML = '';
 
+  document.getElementById('val-total-pendapatan').textContent = formatRp(dashboardCache.totalPendapatan);
+  document.getElementById('val-sudah-dibayarkan').textContent = formatRp(dashboardCache.sudahDibayarkan);
+
+  if (list.length === 0) {
+    sel.innerHTML = '<option>Periode: -</option>';
+    return;
+  }
+
+  // Kelompokkan berdasarkan tahun
+  const groups = {};
+  list.forEach((r, idx) => {
+    const p = parsePeriode_(r.periode);
+    if (!groups[p.thn]) groups[p.thn] = [];
+    groups[p.thn].push({ idx, bln: p.bln, thn: p.thn });
+  });
+
+  // Urutkan tahun terbaru di atas (2027, lalu 2026, dst.)
+  const years = Object.keys(groups).sort((a, b) => Number(b) - Number(a));
+  let firstIdx = null;
+  let currentMonthIdx = null;
+
+  const now = new Date();
+  const curBln = now.getMonth() + 1;
+  const curThn = String(now.getFullYear());
+
+  years.forEach(thn => {
+    const optGroup = document.createElement('optgroup');
+    optGroup.label = `Tahun ${thn}`;
+
+    // Urutkan bulan terbaru di atas dalam tiap tahun
+    groups[thn].sort((a, b) => b.bln - a.bln);
+    groups[thn].forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.idx;
+      opt.textContent = `${NAMA_BULAN_ID[item.bln - 1] || item.bln} ${item.thn}`;
+      optGroup.appendChild(opt);
+
+      if (firstIdx === null) firstIdx = item.idx;
+      if (item.thn === curThn && item.bln === curBln) currentMonthIdx = item.idx;
+    });
+
+    sel.appendChild(optGroup);
+  });
+
+  // Otomatis pilih bulan berjalan; jika belum ada di sheet, pilih yang paling atas (terbaru)
+  sel.value = currentMonthIdx !== null ? currentMonthIdx : firstIdx;
+  renderSelectedPeriod();
+}
     function applyMasterItemsResponse(items) {
       const sel = document.getElementById('exp-cat');
       sel.innerHTML = '';
