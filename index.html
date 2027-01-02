@@ -649,7 +649,7 @@ function applyDashboardResponse(res) {
   sel.innerHTML = '';
 
   document.getElementById('val-total-pendapatan').textContent = formatRp(dashboardCache.totalPendapatan);
-  document.getElementById('val-sudah-dibayarkan').textContent = formatRp(dashboardCache.sudahDibayarkan);
+  document.getElementById('val-sudah-dibayar').textContent = formatRp(dashboardCache.sudahDibayarkan);
 
   if (list.length === 0) {
     sel.innerHTML = '<option>Periode: -</option>';
