@@ -166,26 +166,12 @@
       color: #071d54;
     }
 
-    .hero-stack { display: flex; flex-direction: column; gap: 9px; margin-bottom: 10px; }
-    .capsule-hero {
-      border-radius: 999px;
-      padding: 12px 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      color: #ffffff;
-    }
-    .capsule-cash { background: #059669; }
-    .capsule-atm { background: #1d4ed8; }
-    .capsule-hero-label { font-size: 13px; }
-    .capsule-hero-val { font-size: 15px; font-weight: 600; }
-
     .capsule-list { display: flex; flex-direction: column; gap: 8px; }
     .capsule-item {
       background: #f8fafc;
       border: 1px solid #cbd5e1;
       border-radius: 999px;
-      padding: 10px 16px;
+      padding: 11px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -193,7 +179,6 @@
     }
     .capsule-item span { color: #334155; }
     .capsule-item strong { color: #071d54; font-size: 13.5px; font-weight: 600; }
-    .text-profit { color: #047857 !important; }
 
     .history-list {
       display: flex;
@@ -285,9 +270,8 @@
     }
     .submit-btn:disabled { opacity: 0.7; cursor: wait; }
     .btn-exp { background: #1d4ed8; color: #fff; }
-    .btn-sal { background: #059669; color: #fff; }
-    .btn-upd { background: #0f766e; color: #fff; }
-    .btn-wdr { background: #d97706; color: #fff; }
+    .btn-plain { background: #f8fafc; color: #071d54; border: 1px solid #cbd5e1; }
+    .btn-sal, .btn-upd, .btn-wdr { background: #f8fafc; color: #071d54; border: 1px solid #cbd5e1; }
 
     .msg {
       display: none;
@@ -338,20 +322,12 @@
           <option>Memuat periode...</option>
         </select>
       </div>
-      <div class="hero-stack">
-        <div class="capsule-hero capsule-cash">
-          <span class="capsule-hero-label">💵 Saldo Cash</span>
-          <span class="capsule-hero-val" id="val-cash">Rp 0</span>
-        </div>
-        <div class="capsule-hero capsule-atm">
-          <span class="capsule-hero-label">💳 Saldo di ATM</span>
-          <span class="capsule-hero-val" id="val-atm">Rp 0</span>
-        </div>
-      </div>
       <div class="capsule-list">
-        <div class="capsule-item"><span>Saldo di Toko</span><strong id="val-sal">Rp 0</strong></div>
-        <div class="capsule-item"><span>Total Pendapatan</span><strong class="text-profit" id="val-total-pendapatan">Rp 0</strong></div>
-        <div class="capsule-item"><span>Sudah dibayarkan</span><strong id="val-sudah-dibayar">Rp 0</strong></div>
+        <div class="capsule-item"><span>💵 Saldo Cash</span><strong id="val-cash">Rp 0</strong></div>
+        <div class="capsule-item"><span>💳 Saldo di ATM</span><strong id="val-atm">Rp 0</strong></div>
+        <div class="capsule-item"><span>🏪 Saldo di Toko</span><strong id="val-sal">Rp 0</strong></div>
+        <div class="capsule-item"><span>📈 Total Pendapatan</span><strong id="val-total-pendapatan">Rp 0</strong></div>
+        <div class="capsule-item"><span>✅ Sudah dibayarkan</span><strong id="val-sudah-dibayar">Rp 0</strong></div>
       </div>
     </div>
 
@@ -637,65 +613,66 @@
 
     const NAMA_BULAN_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 
-function parsePeriode_(str) {
-  const m = String(str || '').trim().match(/^(\d{1,2})-(\d{4})$/);
-  return m ? { bln: Number(m[1]), thn: m[2] } : { bln: 1, thn: String(new Date().getFullYear()) };
-}
+    function parsePeriode_(str) {
+      const m = String(str || '').trim().match(/^(\d{1,2})-(\d{4})$/);
+      return m ? { bln: Number(m[1]), thn: m[2] } : { bln: 1, thn: String(new Date().getFullYear()) };
+    }
 
-function applyDashboardResponse(res) {
-  dashboardCache = res || { periods: [], totalPendapatan: 0, sudahDibayarkan: 0 };
-  const list = dashboardCache.periods || [];
-  const sel = document.getElementById('dash-period');
-  sel.innerHTML = '';
+    function applyDashboardResponse(res) {
+      dashboardCache = res || { periods: [], totalPendapatan: 0, sudahDibayarkan: 0 };
+      const list = dashboardCache.periods || [];
+      const sel = document.getElementById('dash-period');
+      sel.innerHTML = '';
 
-  document.getElementById('val-total-pendapatan').textContent = formatRp(dashboardCache.totalPendapatan);
-  document.getElementById('val-sudah-dibayar').textContent = formatRp(dashboardCache.sudahDibayarkan);
+      document.getElementById('val-total-pendapatan').textContent = formatRp(dashboardCache.totalPendapatan);
+      document.getElementById('val-sudah-dibayar').textContent = formatRp(dashboardCache.sudahDibayarkan);
 
-  if (list.length === 0) {
-    sel.innerHTML = '<option>Periode: -</option>';
-    return;
-  }
+      if (list.length === 0) {
+        sel.innerHTML = '<option>Periode: -</option>';
+        return;
+      }
 
-  // Kelompokkan berdasarkan tahun
-  const groups = {};
-  list.forEach((r, idx) => {
-    const p = parsePeriode_(r.periode);
-    if (!groups[p.thn]) groups[p.thn] = [];
-    groups[p.thn].push({ idx, bln: p.bln, thn: p.thn });
-  });
+      // Kelompokkan berdasarkan tahun
+      const groups = {};
+      list.forEach((r, idx) => {
+        const p = parsePeriode_(r.periode);
+        if (!groups[p.thn]) groups[p.thn] = [];
+        groups[p.thn].push({ idx, bln: p.bln, thn: p.thn });
+      });
 
-  // Urutkan tahun terbaru di atas (2027, lalu 2026, dst.)
-  const years = Object.keys(groups).sort((a, b) => Number(b) - Number(a));
-  let firstIdx = null;
-  let currentMonthIdx = null;
+      // Urutkan tahun terbaru di atas (2027, lalu 2026, dst.)
+      const years = Object.keys(groups).sort((a, b) => Number(b) - Number(a));
+      let firstIdx = null;
+      let currentMonthIdx = null;
 
-  const now = new Date();
-  const curBln = now.getMonth() + 1;
-  const curThn = String(now.getFullYear());
+      const now = new Date();
+      const curBln = now.getMonth() + 1;
+      const curThn = String(now.getFullYear());
 
-  years.forEach(thn => {
-    const optGroup = document.createElement('optgroup');
-    optGroup.label = `Tahun ${thn}`;
+      years.forEach(thn => {
+        const optGroup = document.createElement('optgroup');
+        optGroup.label = `Tahun ${thn}`;
 
-    // Urutkan bulan terbaru di atas dalam tiap tahun
-    groups[thn].sort((a, b) => b.bln - a.bln);
-    groups[thn].forEach(item => {
-      const opt = document.createElement('option');
-      opt.value = item.idx;
-      opt.textContent = `${NAMA_BULAN_ID[item.bln - 1] || item.bln} ${item.thn}`;
-      optGroup.appendChild(opt);
+        // Urutkan bulan terbaru di atas dalam tiap tahun
+        groups[thn].sort((a, b) => b.bln - a.bln);
+        groups[thn].forEach(item => {
+          const opt = document.createElement('option');
+          opt.value = item.idx;
+          opt.textContent = `${NAMA_BULAN_ID[item.bln - 1] || item.bln} ${item.thn}`;
+          optGroup.appendChild(opt);
 
-      if (firstIdx === null) firstIdx = item.idx;
-      if (item.thn === curThn && item.bln === curBln) currentMonthIdx = item.idx;
-    });
+          if (firstIdx === null) firstIdx = item.idx;
+          if (item.thn === curThn && item.bln === curBln) currentMonthIdx = item.idx;
+        });
 
-    sel.appendChild(optGroup);
-  });
+        sel.appendChild(optGroup);
+      });
 
-  // Otomatis pilih bulan berjalan; jika belum ada di sheet, pilih yang paling atas (terbaru)
-  sel.value = currentMonthIdx !== null ? currentMonthIdx : firstIdx;
-  renderSelectedPeriod();
-}
+      // Otomatis pilih bulan berjalan; jika belum ada di sheet, pilih yang paling atas (terbaru)
+      sel.value = currentMonthIdx !== null ? currentMonthIdx : firstIdx;
+      renderSelectedPeriod();
+    }
+
     function applyMasterItemsResponse(items) {
       const sel = document.getElementById('exp-cat');
       sel.innerHTML = '';
